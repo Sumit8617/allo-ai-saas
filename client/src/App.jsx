@@ -10,9 +10,22 @@ import RemoveBackground from './pages/RemoveBackground.jsx'
 import RemoveObject from './pages/RemoveObject.jsx'
 import ReviewResume from './pages/ReviewResume.jsx'
 import Community from './pages/Community.jsx'
+// import { useAuth } from '@clerk/react'
+// import { useEffect } from 'react'
+import {Toaster} from 'react-hot-toast'
 
 function App() {
+
+//   const {getToken, isLoaded, isSignedIn} = useAuth()
+//   useEffect(() => {
+//   if (!isLoaded || !isSignedIn) return;
+
+//   getToken().then((token) => console.log(token));
+// }, [isLoaded, isSignedIn]);
+
   return (
+    <div>
+    <Toaster/>
     <Routes>
       <Route path="/" element={<Home/>} />
       <Route path="/ai" element={<Layout/>}>
@@ -26,6 +39,7 @@ function App() {
         <Route path="community" element={<Community/>} />
       </Route>
     </Routes>
+    </div>
   )
 }
 
