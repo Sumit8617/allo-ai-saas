@@ -82,7 +82,7 @@ export const generateBlogTitle = async (req, res) => {
     });
     const content = response.choices[0].message.content;
 
-    await sql`INSERT INTO creations (user_id, prompt, content, type) VALUES (${userId}, ${prompt}, ${content}, 'blog-title')`;
+    await sql`INSERT INTO creations (user_id, prompt, content, type) VALUES (${userId}, ${prompt}, ${content}, 'blog_title')`;
 
     if (plan !== "premium") {
         await clerkClient.users.updateUserMetadata(userId, {
@@ -144,7 +144,7 @@ export const generateImage = async (req, res) => {
 export const removeImageBackground = async (req, res) => {
   try {
     const { userId } = req.auth();
-    const { image } = req.file;
+    const image = req.file;
     const plan = req.plan;
    
     if (plan !== "premium" ) {
@@ -158,13 +158,12 @@ export const removeImageBackground = async (req, res) => {
     const { secure_url } = await cloudinary.uploader.upload(image.path, {
         transformation: [
             {
-                effect: "background_removal",
-                background : 'remove_the_background'
+                effect: "background_removal"
             }
         ]
     })
 
-    await sql`INSERT INTO creations (user_id, prompt, content, type) VALUES (${userId}, 'Remove background from image', ${secure_url}, 'image')`;
+    await sql`INSERT INTO creations (user_id, prompt, content, type) VALUES (${userId}, 'Remove background from image', ${secure_url}, 'remove_bg')`;
 
     
     res.json({ success: true, content: secure_url });
@@ -179,7 +178,7 @@ export const removeImageObject = async (req, res) => {
   try {
     const { userId } = req.auth();
     const { object } = req.body;
-    const { image } = req.file;
+    const image = req.file;
     const plan = req.plan;
    
     if (plan !== "premium" ) {
@@ -197,7 +196,7 @@ export const removeImageObject = async (req, res) => {
         resource_type: 'image'
     })
 
-    await sql`INSERT INTO creations (user_id, prompt, content, type) VALUES (${userId}, ${`Removed ${object} from image`}, ${imageUrl}, 'image')`;
+    await sql`INSERT INTO creations (user_id, prompt, content, type) VALUES (${userId}, ${`Removed ${object} from image`}, ${imageUrl}, 'remove_object')`;
 
     
     res.json({ success: true, content: imageUrl });
@@ -229,10 +228,10 @@ export const resumeReview = async (req, res) => {
     }
 
     const dataBuffer = fs.readFileSync(resume.path);
-    const parser = new PDFParse({ data: dataBuffer });
-    const textResult = await parser.getText();
+    const textResult = await PDFParse(dataBuffer);
+    const text = textResult.text;
 
-    const prompt = `Review the following resume and provide constructive feedback on its strengths, weaknesses and areas for improvement. Resume Content:\n\n${textResult.text}`;
+    const prompt = `Review the following resume and provide constructive feedback on its strengths, weaknesses and areas for improvement. Resume Content:\n\n${text}`;
 
     const response = await AI.chat.completions.create({
       model: "gemini-3-flash-preview",

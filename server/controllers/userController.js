@@ -16,7 +16,7 @@ export const getUserCreations = async(req,res)=>{
 export const getPublishedCreations = async(req,res)=>{
     try {
         
-        const creations = await sql`SELECT * FROM creations WHERE user_id = true ORDER BY created_at DESC`;
+        const creations = await sql`SELECT * FROM creations WHERE publish = true ORDER BY created_at DESC`;
 
         res.json({success: true, creations});
     } catch (error) {
@@ -40,21 +40,21 @@ export const toggleLikeCreation = async(req,res)=>{
         const currentLikes = creation.likes;
         const userIdStr = userId.toString();
         let updatedLikes;
-        let meassage;
+        let message;
 
         if(currentLikes.includes(userIdStr)){
             updatedLikes = currentLikes.filter((user)=>user!==userIdStr);
-            meassage = "Creation unliked";
+            message = "Creation unliked";
         }else{
             updatedLikes = [...currentLikes, userIdStr];
-            meassage = "Creation liked";
+            message = "Creation liked";
         }
 
-        const formattedArray = `{${updatedLikes.json(',')}}`;
+        const formattedArray = `{${updatedLikes.join(',')}}`;
 
         await sql`UPDATE creations SET likes = ${formattedArray}::text[] WHERE id = ${id}`;
 
-        res.json({success: true, meassage});
+        res.json({success: true, message});
     } catch (error) {
         console.error(error);
         res.status(500).json({success: false, message: error.message});

@@ -1,12 +1,43 @@
 import React from 'react'
 import { useState } from 'react'
 import { Eraser, FileText, Sparkles } from 'lucide-react'
+import Markdown from 'react-markdown'
+import axios from 'axios'
+import { useAuth } from '@clerk/react'
+import toast from 'react-hot-toast'
+
+axios.defaults.baseURL = import.meta.env.VITE_BASE_URL
 
 const ReviewResume = () => {
+  const { getToken } = useAuth()
+
   const [file, setFile] = useState(null) 
+  const [loading, setLoading] = useState(false)
+  const [content, setContent] = useState('')
   
     const onSubmitHandler = async(e)=>{
       e.preventDefault()
+      try {
+        setLoading(true)
+        
+        const formData = new FormData()
+        formData.append('resume', file)
+
+        const {data} = await axios.post('/api/review-resume', formData, {
+          headers: {
+            'Authorization': `Bearer ${await getToken()}`,
+          }
+        })
+        if(data.success){
+          setContent(data.content)
+        }else{
+          toast.error(data.message)
+        }
+      } catch (error) {
+        toast.error(error.response?.data?.message || error.message)
+      } finally {
+        setLoading(false) 
+      }
     }
 
   return (
@@ -35,8 +66,10 @@ const ReviewResume = () => {
         
         <p className='text-xs text-gray-500 font-light mt-1'>Supports PDF, DOC, and DOCX formats</p> 
 
-        <button className='w-full flex justify-center items-center gap-2 bg-linear-to-r from-[#00DA83] to-[#009BB3] text-white px-4 py-2 mt-6 text-sm rounded-lg cursor-pointer '>
-          <FileText className='w-5'/>
+        <button disabled={loading} className='w-full flex justify-center items-center gap-2 bg-linear-to-r from-[#00DA83] to-[#009BB3] text-white px-4 py-2 mt-6 text-sm rounded-lg cursor-pointer '>
+          {
+            loading ? <span className='w-4 h-4 my-1 rounded-full border-2 border-t-transparent animate-spin'></span> : <FileText className='w-5'/>
+          } 
           Review Resume
         </button>
 
@@ -47,12 +80,23 @@ const ReviewResume = () => {
           <FileText className='w-5 h-5 text-[#00DA83]'/>
           <h1 className='text-xl font-semibold'>Review Results</h1>
         </div>
-        <div className="flex flex-1 justify-center items-center">
-          <div className="text-sm flex flex-col items-center gap-5 text-gray-400">
-            <FileText className='w-9 h-9'/>
-            <p>Upload a resume and click "Review Resume" to get started</p>
-          </div>
-        </div>
+        {
+          !content ? (
+            <div className="flex flex-1 justify-center items-center">
+              <div className="text-sm flex flex-col items-center gap-5 text-gray-400">
+                <FileText className='w-9 h-9'/>
+                <p>Upload a resume and click "Review Resume" to get started</p>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-3 h-full overflow-y-scroll text-sm text-slate-600">
+              <div className="reset-tw">
+                <Markdown>{content}</Markdown>
+              </div>
+            </div>
+          )
+        }
+        
       </div>
     </div>
   )
